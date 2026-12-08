@@ -110,10 +110,10 @@ fn get_key(session: &Session, key_handle: ObjectHandle) -> Result<Key> {
                     curve_name = "secp384r1";
                 } else if params == [6, 3, 43, 101, 112] {
                     // https://www.rfc-editor.org/info/rfc8410/#section-3
-                    curve_name = "id-Ed25519";
+                    curve_name = "Ed25519";
                 } else if params == [6, 3, 43, 101, 113] {
                     // https://www.rfc-editor.org/info/rfc8410/#section-3
-                    curve_name = "id-Ed448";
+                    curve_name = "Ed448";
                 }
             }
             _ => {
