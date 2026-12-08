@@ -102,10 +102,18 @@ fn get_key(session: &Session, key_handle: ObjectHandle) -> Result<Key> {
                 key.len = bits.to_string();
             }
             Attribute::EcParams(params) => {
-                if params == [0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07] {
+                if params == [6, 8, 42, 134, 72, 206, 61, 3, 1, 7] {
+                    // https://www.rfc-editor.org/info/rfc5480/#section-2.1.1.1
                     curve_name = "secp256r1";
-                } else if params == [0x06, 0x05, 0x2b, 0x81, 0x04, 0x00, 0x22] {
+                } else if params == [6, 5, 43, 129, 4, 0, 34] {
+                    // https://www.rfc-editor.org/info/rfc5480/#section-2.1.1.1
                     curve_name = "secp384r1";
+                } else if params == [6, 3, 43, 101, 112] {
+                    // https://www.rfc-editor.org/info/rfc8410/#section-3
+                    curve_name = "id-Ed25519";
+                } else if params == [6, 3, 43, 101, 113] {
+                    // https://www.rfc-editor.org/info/rfc8410/#section-3
+                    curve_name = "id-Ed448";
                 }
             }
             _ => {
