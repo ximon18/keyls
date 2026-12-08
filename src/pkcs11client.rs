@@ -65,8 +65,10 @@ fn get_key(session: &Session, key_handle: ObjectHandle) -> Result<Key> {
         AttributeType::ModulusBits,
         AttributeType::KeyType,
         AttributeType::Label,
+        AttributeType::EcParams,
     ];
     let attrs = session.get_attributes(key_handle, &request_attrs)?;
+    let mut curve_name = "";
 
     for attr in attrs {
         match attr {
@@ -99,10 +101,21 @@ fn get_key(session: &Session, key_handle: ObjectHandle) -> Result<Key> {
             Attribute::ModulusBits(bits) => {
                 key.len = bits.to_string();
             }
+            Attribute::EcParams(params) => {
+                if params == [0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07] {
+                    curve_name = "secp256r1";
+                } else if params == [0x06, 0x05, 0x2b, 0x81, 0x04, 0x00, 0x22] {
+                    curve_name = "secp384r1";
+                }
+            }
             _ => {
                 // ignore unexpected attributes
             }
         }
+    }
+
+    if curve_name != "" {
+        key.alg = format!("{} ({curve_name})", key.alg);
     }
 
     Ok(key)
