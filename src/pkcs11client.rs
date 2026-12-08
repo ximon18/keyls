@@ -65,8 +65,10 @@ fn get_key(session: &Session, key_handle: ObjectHandle) -> Result<Key> {
         AttributeType::ModulusBits,
         AttributeType::KeyType,
         AttributeType::Label,
+        AttributeType::EcParams,
     ];
     let attrs = session.get_attributes(key_handle, &request_attrs)?;
+    let mut curve_name = "";
 
     for attr in attrs {
         match attr {
@@ -85,8 +87,12 @@ fn get_key(session: &Session, key_handle: ObjectHandle) -> Result<Key> {
             Attribute::KeyType(typ) => {
                 if typ == cryptoki::object::KeyType::RSA {
                     key.alg = "RSA".to_string();
+                } else if typ == cryptoki::object::KeyType::EC {
+                    key.alg = "EC".to_string();
+                } else if typ == cryptoki::object::KeyType::EC_EDWARDS {
+                    key.alg = "EC_EDWARDS".to_string();
                 } else {
-                    key.alg = "Non-RSA".to_string();
+                    key.alg = "Unknown".to_string();
                 }
             }
             Attribute::Label(label) => {
@@ -95,10 +101,29 @@ fn get_key(session: &Session, key_handle: ObjectHandle) -> Result<Key> {
             Attribute::ModulusBits(bits) => {
                 key.len = bits.to_string();
             }
+            Attribute::EcParams(params) => {
+                if params == [6, 8, 42, 134, 72, 206, 61, 3, 1, 7] {
+                    // https://www.rfc-editor.org/info/rfc5480/#section-2.1.1.1
+                    curve_name = "secp256r1";
+                } else if params == [6, 5, 43, 129, 4, 0, 34] {
+                    // https://www.rfc-editor.org/info/rfc5480/#section-2.1.1.1
+                    curve_name = "secp384r1";
+                } else if params == [6, 3, 43, 101, 112] {
+                    // https://www.rfc-editor.org/info/rfc8410/#section-3
+                    curve_name = "Ed25519";
+                } else if params == [6, 3, 43, 101, 113] {
+                    // https://www.rfc-editor.org/info/rfc8410/#section-3
+                    curve_name = "Ed448";
+                }
+            }
             _ => {
                 // ignore unexpected attributes
             }
         }
+    }
+
+    if curve_name != "" {
+        key.alg = format!("{} ({curve_name})", key.alg);
     }
 
     Ok(key)
